@@ -45,9 +45,9 @@ public class Board {
 
     //Public Methods
     public void move(int from, int to) {
-        move(from, to, false, false);
+        move(from, to, false, false, NULL);
     }
-    public void move(int from, int to, boolean passant, boolean castling) {
+    public void move(int from, int to, boolean passant, boolean castling, int promo) {
         int color = getColor(from);
         int piece = getPiece(from);
 
@@ -65,6 +65,8 @@ public class Board {
             clearSqr(sqr, ROOK, color);
             setSqr(to+(file==7?-1:1), ROOK, color);
         }
+
+        if(promo != NULL) piece = promo;
 
         setSqr(to, piece, color);
     }

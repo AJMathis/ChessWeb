@@ -4,24 +4,14 @@ public class ChessTester {
     static Scanner scnr = new Scanner(System.in);
     public static void main(String[] args) {
 ///*
-        for(int i = 0; i <= 6; i++) {
-            MoveGen game = new MoveGen();
-            System.out.println("Depth " + i + ": " + perft(i, 0, game));
+        MoveGen gen = new MoveGen();
+        ChessEngine engine = new ChessEngine(gen);
+        for (int i = 0; i < 6; i++) {
+            System.out.println("Depth "+ i + ": " + perft(i, 0, gen));
         }
-/*
-        MoveGen game = new MoveGen();
-        System.out.println(game);
-        game.move(8,16);
-        System.out.println(game);
-        game.move(55,47);
-        System.out.println(game);
-        game.move(9,25);
-        System.out.println(game);
-//*/
 
-        //MoveGen game = new MoveGen();
-        //System.out.println(perftDivide(1,0,game));
     }
+
 
     public static int perft(int depth, int color, MoveGen game) {
         long pieces = game.board.occupancy[color];
@@ -68,7 +58,7 @@ public class ChessTester {
                     nodes+= count;
                     game.undoMove(from, to);
                 } catch (IllegalArgumentException | IllegalStateException _) {}
-                System.out.println(toChar(from) + "->" + toChar(to) + ". " + count);
+                System.out.println(toString(from) + "->" + toString(to) + ". " + count);
                 moves &= moves - 1L;
             }
             pieces &= pieces-1L;
@@ -76,9 +66,17 @@ public class ChessTester {
         return nodes;
     }
 
-    public static String toChar(int sqr) {
+    public static String toString(int sqr) {
         int file = sqr %8;
         int rank = sqr/8;
         return ("" + ((char)(file+97)) + (rank+1));
+    }
+    public static int toInt(String sqr) {
+        char[] dim = sqr.toCharArray();
+
+        int file = dim[0] - 'a';
+        int rank = (dim[1]-'1');
+
+        return (rank*8)+file;
     }
 }
