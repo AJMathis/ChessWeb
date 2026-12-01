@@ -19,6 +19,7 @@
         int[] kingSqr;
         Stack<Integer> kingMoved;
         Stack<Integer> rookMoved;
+        Stack<Integer> plies;
 
         public MoveGen(){
             board = new Board();
@@ -34,6 +35,8 @@
             kingMoved.add(0);
             rookMoved = new Stack<>();
             rookMoved.add(0);
+            plies = new Stack<>();
+            plies.add(0);
         }
         public void move(int from, int to) {move(from, to, true);}
         public void move(int from, int to, boolean check) {
@@ -87,6 +90,10 @@
             rookMoved.add(rookMoving);
             takenPieces.add(takenPiece);
             promotion.add(promo);
+            if(takenPiece == -1 && piece != PAWN) {
+                plies.add(plies.peek()+1);
+            } else plies.add(0);
+
             board.move(from, to, isPassant, isCastling, promo);
         }
         public void undoMove(int from, int to) {
@@ -96,6 +103,7 @@
             playerTurn ^= 1;
             enPassant.pop();
             rookMoved.pop();
+            plies.pop();
             if(piece==KING) {
                 kingSqr[color] = from;
                 kingMoved.pop();
@@ -347,8 +355,8 @@
         }
 
         public int gameStatus(int color) {
-            if (hasLegalMove(color)) return 0;
-            return inCheck(color) ? 1 : 2;
+            if (hasLegalMove(color)) return plies.peek() >= 100 ? 1 : 2;
+            return inCheck(color) ? 0 : 1;
         }
 
         public double getPieceTotal(int piece, int color) {

@@ -59,10 +59,14 @@ public class EvalUtils {
 
     public static double evaluate(MoveGen gen, int color) {
         game = gen;
+        int multi = color==0?1:-1;
+        int status = game.gameStatus(color);
+        if(status == 0) return -1000;
+        if(status == 1) return 0;
+
         double eval = evaluatePieces();
         eval += evaluateMobility();
         eval += evaluateTables();
-        int multi = color==0?1:-1;
         return eval*multi;
     }
     private static double evaluatePieces(){
