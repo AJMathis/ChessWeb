@@ -112,6 +112,12 @@ public class Board {
         }
         return NULL;
     }
+    public int getSqrColor(int sqr) {
+        int sign1 = Integer.signum(getFile(sqr));
+        int sign2 = Integer.signum(getRank(sqr));
+        if(sign1==sign2) return 1;
+        return 0;
+    }
     public int getColor(int sqr) {
         if(isOccupied(sqr,occupancy[WHITE])) return WHITE;
         else if(isOccupied(sqr, occupancy[BLACK])) return BLACK;
@@ -134,4 +140,5 @@ public class Board {
         }
         return str.toString();
     }
+
 }

@@ -1,3 +1,4 @@
+    import java.util.Arrays;
     import java.util.Stack;
 
     public class MoveGen {
@@ -76,7 +77,8 @@
             }
             if(piece==ROOK) {
                 int file = board.getFile(from);
-                if(file == 0 || file == 7) {
+                int rank = board.getRank(from);
+                if((file == 0 || file == 7) && (rank == 0 || rank == 7)) {
                     int side = file == 0 ? 0 : 1;
                     int displace = ((color * 2) + side);
                     rookMoving |= ((1 << displace));
@@ -355,8 +357,44 @@
         }
 
         public int gameStatus(int color) {
-            if (hasLegalMove(color)) return plies.peek() >= 100 ? 1 : 2;
+            if (hasLegalMove(color)) {
+                if(plies.peek() >= 100 || isSufficientMaterial()) return 1;
+                return 2;
+            }
             return inCheck(color) ? 0 : 1;
+        }
+
+        public boolean isSufficientMaterial() {
+            int[][] numPieces = new int[2][6];
+            int[] totalPieces = new int[2];
+
+            for(int i = PAWN; i < KING; i++) {
+                for(int j = 0; j < 2; j++) {
+                    numPieces[j][i] = Long.bitCount(board.pieces[j][i]);
+                    totalPieces[j] += numPieces[j][i];
+                }
+            }
+
+            if(totalPieces[WHITE] == 1) {
+                if(totalPieces[BLACK] == 1) return true;
+                if(totalPieces[BLACK] == 2) {
+                    if(numPieces[BLACK][KNIGHT] == 1) return true;
+                    if(numPieces[BLACK][BISHOP] == 1) return true;
+                }
+            }
+            if(totalPieces[BLACK] == 1) {
+                if(totalPieces[WHITE] == 2) {
+                    if(numPieces[WHITE][KNIGHT] == 1) return true;
+                    if(numPieces[WHITE][BISHOP] == 1) return true;
+                }
+            }
+            if(totalPieces[WHITE] == 2 && totalPieces[BLACK] == 2) {
+                if(numPieces[WHITE][BISHOP] == 1 && numPieces[BLACK][BISHOP] ==1) {
+                    return board.getSqrColor(Long.numberOfTrailingZeros(board.pieces[WHITE][BISHOP]))
+                            == board.getSqrColor(Long.numberOfTrailingZeros(board.pieces[BLACK][BISHOP]));
+                }
+            }
+            return false;
         }
 
         public double getPieceTotal(int piece, int color) {
