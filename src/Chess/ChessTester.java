@@ -1,3 +1,5 @@
+package Chess;
+
 import java.util.Scanner;
 
 public class ChessTester {
@@ -6,8 +8,12 @@ public class ChessTester {
 ///*
         MoveGen gen = new MoveGen();
         ChessEngine engine = new ChessEngine(gen);
-        for (int i = 0; i < 6; i++) {
-            System.out.println("Depth "+ i + ": " + perft(i, 0, gen));
+        int[] perftExpected = {20,400,8902,197281,4865609};
+        for (int i = 0; i < 5; i++) {
+            long startTime = System.nanoTime();
+            int perft = perft(i+1, 0, gen);
+            long totalTime = (System.nanoTime() - startTime) / 1000000; // In millisec
+            System.out.println("Depth "+ (i+1) + ": " + perft + ". Total Time: " + totalTime + ". " + (perft==perftExpected[i]));
         }
 
     }

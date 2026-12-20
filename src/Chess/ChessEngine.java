@@ -1,3 +1,6 @@
+package Chess;
+import static Chess.Constants.*;
+
 public class ChessEngine {
     MoveGen game;
     int depth;

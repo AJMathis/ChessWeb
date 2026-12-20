@@ -1,3 +1,5 @@
+package Chess;
+import static Chess.Constants.*;
 public class EvalUtils {
 
     public static MoveGen game;
@@ -70,20 +72,20 @@ public class EvalUtils {
         return eval*multi;
     }
     private static double evaluatePieces(){
-        double eval = game.getPieceTotal(0, 0) - game.getPieceTotal(0,1);
-        eval += game.getPieceTotal(1, 0) - game.getPieceTotal(1,1);
-        eval += game.getPieceTotal(2, 0) - game.getPieceTotal(2,1);
-        eval += game.getPieceTotal(3, 0) - game.getPieceTotal(3,1);
-        eval += game.getPieceTotal(4, 0) - game.getPieceTotal(4,1);
-        eval += game.getPieceTotal(5, 0) - game.getPieceTotal(5,1);
+        double eval = game.getPieceTotal(PAWN, WHITE) - game.getPieceTotal(PAWN,BLACK);
+        eval += game.getPieceTotal(KNIGHT, WHITE) - game.getPieceTotal(KNIGHT,BLACK);
+        eval += game.getPieceTotal(BISHOP, WHITE) - game.getPieceTotal(BISHOP,BLACK);
+        eval += game.getPieceTotal(ROOK, WHITE) - game.getPieceTotal(ROOK,BLACK);
+        eval += game.getPieceTotal(QUEEN, WHITE) - game.getPieceTotal(QUEEN,BLACK);
+        eval += game.getPieceTotal(KING, WHITE) - game.getPieceTotal(KING,BLACK);
         return eval;
     }
 
     private static double evaluateMobility() {
-        double eval = evaluatePieceMobility(1, 0) - evaluatePieceMobility(1,1);
-        eval += evaluatePieceMobility(2, 0) - evaluatePieceMobility(2,1);
-        eval += evaluatePieceMobility(3, 0) - evaluatePieceMobility(3,1);
-        eval += evaluatePieceMobility(4, 0) - evaluatePieceMobility(4,1);
+        double eval = evaluatePieceMobility(KNIGHT, WHITE) - evaluatePieceMobility(KNIGHT,BLACK);
+        eval += evaluatePieceMobility(BISHOP, WHITE) - evaluatePieceMobility(BISHOP,BLACK);
+        eval += evaluatePieceMobility(ROOK, WHITE) - evaluatePieceMobility(ROOK,BLACK);
+        eval += evaluatePieceMobility(QUEEN, WHITE) - evaluatePieceMobility(QUEEN,BLACK);
         return eval;
     }
     private static double evaluatePieceMobility(int piece, int color) {
@@ -95,21 +97,21 @@ public class EvalUtils {
             pieces &= (pieces - 1L);
         }
         double multi = switch(piece) {
-            case 1, 2 -> 0.03;
-            case 3 -> 0.02;
-            case 4 -> 0.01;
+            case KNIGHT, BISHOP -> 0.03;
+            case ROOK -> 0.02;
+            case QUEEN -> 0.01;
             default -> 0;
         };
         return moves * multi;
     }
 
     private static double evaluateTables() {
-        double eval = evaluateTables(0,0) - evaluateTables(0,1);
-        eval += evaluateTables(1,0) - evaluateTables(1,1);
-        eval += evaluateTables(2,0) - evaluateTables(2,1);
-        eval += evaluateTables(3,0) - evaluateTables(3,1);
-        eval += evaluateTables(4,0) - evaluateTables(4,1);
-        eval += evaluateTables(5,0) - evaluateTables(5,1);
+        double eval = evaluateTables(PAWN,WHITE) - evaluateTables(PAWN,BLACK);
+        eval += evaluateTables(KNIGHT,WHITE) - evaluateTables(KNIGHT,BLACK);
+        eval += evaluateTables(BISHOP,WHITE) - evaluateTables(BISHOP,BLACK);
+        eval += evaluateTables(ROOK,WHITE) - evaluateTables(ROOK,BLACK);
+        eval += evaluateTables(QUEEN,WHITE) - evaluateTables(QUEEN,BLACK);
+        eval += evaluateTables(KING,WHITE) - evaluateTables(KING,BLACK);
 
         return eval;
     }

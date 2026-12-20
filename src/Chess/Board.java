@@ -1,13 +1,7 @@
+package Chess;
+import static Chess.Constants.*;
+
 public class Board {
-    final int NULL = -1;
-    final int WHITE = 0;
-    final int BLACK = 1;
-    final int PAWN = 0;
-    final int KNIGHT = 1;
-    final int BISHOP = 2;
-    final int ROOK = 3;
-    final int QUEEN = 4;
-    final int KING = 5;
     long[][] pieces;
     long[] occupancy;
 

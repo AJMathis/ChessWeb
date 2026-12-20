@@ -1,16 +1,8 @@
-    import java.util.Arrays;
-    import java.util.Stack;
+package Chess;
+import static Chess.Constants.*;
+import java.util.Stack;
 
     public class MoveGen {
-        final int NULL = -1;
-        final int WHITE = 0;
-        final int BLACK = 1;
-        final int PAWN = 0;
-        final int KNIGHT = 1;
-        final int BISHOP = 2;
-        final int ROOK = 3;
-        final int QUEEN = 4;
-        final int KING = 5;
 
         Board board;
         int playerTurn;
