@@ -31,6 +31,99 @@ import java.util.Stack;
             plies = new Stack<>();
             plies.add(0);
         }
+        public MoveGen(String fen) {
+            String[] fields = fen.trim().split("\\s+");
+            if (fields.length < 4) throw new IllegalArgumentException("FEN needs at least 4 fields: " + fen);
+
+            // 1. Piece placement (rank 8 first, file a first). Square index = rank*8 + file, a1 = 0.
+            board = new Board();
+            for (int color = WHITE; color <= BLACK; color++) {
+                for (int piece = PAWN; piece <= KING; piece++) {
+                    board.pieces[color][piece] = 0L;
+                }
+            }
+            kingSqr = new int[]{NULL, NULL};
+            String[] ranks = fields[0].split("/");
+            if (ranks.length != 8) throw new IllegalArgumentException("FEN board needs 8 ranks: " + fen);
+            for (int i = 0; i < 8; i++) {
+                int rank = 7 - i;
+                int file = 0;
+                for (char c : ranks[i].toCharArray()) {
+                    if (Character.isDigit(c)) {
+                        file += c - '0';
+                        continue;
+                    }
+                    if (file > 7) throw new IllegalArgumentException("Too many squares on rank " + (rank + 1) + ": " + fen);
+                    int color = Character.isUpperCase(c) ? WHITE : BLACK;
+                    int piece = switch (Character.toLowerCase(c)) {
+                        case 'p' -> PAWN;
+                        case 'n' -> KNIGHT;
+                        case 'b' -> BISHOP;
+                        case 'r' -> ROOK;
+                        case 'q' -> QUEEN;
+                        case 'k' -> KING;
+                        default -> throw new IllegalArgumentException("Bad piece '" + c + "' in FEN: " + fen);
+                    };
+                    int sqr = rank * 8 + file;
+                    board.setSqr(sqr, piece, color);
+                    if (piece == KING) kingSqr[color] = sqr;
+                    file++;
+                }
+                if (file != 8) throw new IllegalArgumentException("Rank " + (rank + 1) + " does not have 8 squares: " + fen);
+            }
+            if (kingSqr[WHITE] == NULL || kingSqr[BLACK] == NULL) {
+                throw new IllegalArgumentException("FEN must contain both kings: " + fen);
+            }
+
+            // 2. Side to move
+            playerTurn = switch (fields[1]) {
+                case "w" -> WHITE;
+                case "b" -> BLACK;
+                default -> throw new IllegalArgumentException("Bad side to move in FEN: " + fen);
+            };
+
+            // 3. Castling rights. rookMoved bit (color*2 + side): side 0 = queenside, 1 = kingside.
+            //    A set bit means that right is gone.
+            int rookState = 0b1111;
+            if (!fields[2].equals("-")) {
+                for (char c : fields[2].toCharArray()) {
+                    switch (c) {
+                        case 'K' -> rookState &= ~(1 << (WHITE * 2 + 1));
+                        case 'Q' -> rookState &= ~(1 << (WHITE * 2));
+                        case 'k' -> rookState &= ~(1 << (BLACK * 2 + 1));
+                        case 'q' -> rookState &= ~(1 << (BLACK * 2));
+                        default -> throw new IllegalArgumentException("Bad castling field in FEN: " + fen);
+                    }
+                }
+            }
+            rookMoved = new Stack<>();
+            rookMoved.add(rookState);
+            kingMoved = new Stack<>();
+            kingMoved.add(0);
+
+            // 4. En passant target square (the square behind the pawn that just moved two)
+            enPassant = new Stack<>();
+            if (fields[3].equals("-")) {
+                enPassant.add(NULL);
+            } else {
+                if (fields[3].length() != 2) throw new IllegalArgumentException("Bad en passant square in FEN: " + fen);
+                int file = fields[3].charAt(0) - 'a';
+                int rank = fields[3].charAt(1) - '1';
+                if (file < 0 || file > 7 || rank < 0 || rank > 7) {
+                    throw new IllegalArgumentException("Bad en passant square in FEN: " + fen);
+                }
+                enPassant.add(rank * 8 + file);
+            }
+
+            // 5. Halfmove clock (optional; the fullmove number is not tracked)
+            plies = new Stack<>();
+            plies.add(fields.length > 4 ? Integer.parseInt(fields[4]) : 0);
+
+            takenPieces = new Stack<>();
+            takenPieces.add(NULL);
+            promotion = new Stack<>();
+            promotion.add(NULL);
+        }
         public void move(int from, int to) {move(from, to, true);}
         public void move(int from, int to, boolean check) {
             int color = board.getColor(from);
@@ -84,7 +177,7 @@ import java.util.Stack;
             rookMoved.add(rookMoving);
             takenPieces.add(takenPiece);
             promotion.add(promo);
-            if(takenPiece == -1 && piece != PAWN) {
+            if(takenPiece == NULL && piece != PAWN) {
                 plies.add(plies.peek()+1);
             } else plies.add(0);
 
@@ -350,18 +443,18 @@ import java.util.Stack;
 
         public int gameStatus(int color) {
             if (hasLegalMove(color)) {
-                if(plies.peek() >= 100 || isSufficientMaterial()) return 1;
-                return 2;
+                if(plies.peek() >= 100 || isInsufficientMaterial()) return DRAW;
+                return ONGOING;
             }
-            return inCheck(color) ? 0 : 1;
+            return inCheck(color) ? CHECKMATE : DRAW;
         }
 
-        public boolean isSufficientMaterial() {
+        public boolean isInsufficientMaterial() {
             int[][] numPieces = new int[2][6];
             int[] totalPieces = new int[2];
 
-            for(int i = PAWN; i < KING; i++) {
-                for(int j = 0; j < 2; j++) {
+            for(int i = PAWN; i <= KING; i++) {
+                for(int j = WHITE; j <= BLACK; j++) {
                     numPieces[j][i] = Long.bitCount(board.pieces[j][i]);
                     totalPieces[j] += numPieces[j][i];
                 }

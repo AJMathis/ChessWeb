@@ -6,6 +6,7 @@ public class ChessTester {
     static Scanner scnr = new Scanner(System.in);
     public static void main(String[] args) {
 ///*
+        System.out.println("starting:\n");
         MoveGen gen = new MoveGen();
         ChessEngine engine = new ChessEngine(gen);
         int[] perftExpected = {20,400,8902,197281,4865609};
@@ -14,6 +15,17 @@ public class ChessTester {
             int perft = perft(i+1, 0, gen);
             long totalTime = (System.nanoTime() - startTime) / 1000000; // In millisec
             System.out.println("Depth "+ (i+1) + ": " + perft + ". Total Time: " + totalTime + ". " + (perft==perftExpected[i]));
+        }
+
+        System.out.println("\nkiwipete:\n");
+        gen = new MoveGen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
+        engine = new ChessEngine(gen);
+        int[] kiwiExpected = {48,2039,97862,4085603,193690690};
+        for (int i = 0; i < 5; i++) {
+            long startTime = System.nanoTime();
+            int perft = perft(i+1, 0, gen);
+            long totalTime = (System.nanoTime() - startTime) / 1000000; // In millisec
+            System.out.println("Depth "+ (i+1) + ": " + perft + ". Total Time: " + totalTime + ". " + (perft==kiwiExpected[i]));
         }
 
     }

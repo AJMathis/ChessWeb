@@ -27,14 +27,14 @@ public class Board {
         updateOcc();
     }
     private void updateOcc() {
-        occupancy[0] = 0x0;
-        occupancy[1] = 0x0;
-        occupancy[2] = 0x0;
+        occupancy[WHITE] = 0x0;
+        occupancy[BLACK] = 0x0;
+        occupancy[ALL] = 0x0;
         for(int i = PAWN; i <= KING; i++) {
-            occupancy[0] |= pieces[0][i];
-            occupancy[1] |= pieces[1][i];
+            occupancy[WHITE] |= pieces[WHITE][i];
+            occupancy[BLACK] |= pieces[BLACK][i];
         }
-        occupancy[2] = occupancy[0] | occupancy[1];
+        occupancy[ALL] = occupancy[WHITE] | occupancy[BLACK];
     }
 
     //Public Methods
@@ -69,7 +69,7 @@ public class Board {
         return ((1L<<sqr) & occupancy) != 0;
     }
     public boolean isOccupied(int sqr) {
-        return ((1L<<sqr) & this.occupancy[2]) != 0;
+        return ((1L<<sqr) & this.occupancy[ALL]) != 0;
     }
     public boolean isOccupied(int sqr, int color) {
         return ((1L<<sqr) & this.occupancy[color]) != 0;
@@ -107,9 +107,7 @@ public class Board {
         return NULL;
     }
     public int getSqrColor(int sqr) {
-        int sign1 = Integer.signum(getFile(sqr));
-        int sign2 = Integer.signum(getRank(sqr));
-        if(sign1==sign2) return 1;
+        if((getRank(sqr) + getFile(sqr)) % 2 == 1) return 1;
         return 0;
     }
     public int getColor(int sqr) {

@@ -61,7 +61,7 @@ public class EvalUtils {
 
     public static double evaluate(MoveGen gen, int color) {
         game = gen;
-        int multi = color==0?1:-1;
+        int multi = color==WHITE?1:-1;
         int status = game.gameStatus(color);
         if(status == 0) return -1000;
         if(status == 1) return 0;
@@ -121,7 +121,7 @@ public class EvalUtils {
         long pieces = game.board.pieces[color][piece];
         while (pieces != 0) {
             int sqr = Long.numberOfTrailingZeros(pieces);
-            if(color==0) sqr^=56;
+            if(color==WHITE) sqr^=56;
             eval += (table[sqr] * 0.01);
             pieces &= (pieces -1L);
         }

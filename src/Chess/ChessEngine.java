@@ -13,8 +13,8 @@ public class ChessEngine {
     public void move() {
         int color = game.playerTurn;
         double max = Double.NEGATIVE_INFINITY;
-        int bestFrom = -1;
-        int bestTo = -1;
+        int bestFrom = NULL;
+        int bestTo = NULL;
         long pieces = game.board.occupancy[color];
         while(pieces != 0L) {
             int from = Long.numberOfTrailingZeros(pieces);
@@ -37,7 +37,7 @@ public class ChessEngine {
             }
             pieces &= pieces-1L;
         }
-        if(bestFrom != -1 && bestTo != -1) game.move(bestFrom, bestTo);
+        if(bestFrom != NULL && bestTo != NULL) game.move(bestFrom, bestTo);
     }
 
     public double negaMax(int depth, int color, double alpha, double beta) {
