@@ -124,12 +124,15 @@ import java.util.Stack;
             promotion = new Stack<>();
             promotion.add(NULL);
         }
-        public void move(int from, int to) {move(from, to, true);}
-        public void move(int from, int to, boolean check) {
+        public void move(int from, int to) {move(from, to, QUEEN,true);}
+        public void move(int from, int to, boolean check) {move(from, to, QUEEN, check);}
+        public void move(int from, int to, int promoPiece) {move(from, to, promoPiece, true);}
+        public void move(int from, int to, int promoPiece, boolean check) {
             int color = board.getColor(from);
             int piece = board.getPiece(from);
             if (check && color != playerTurn) throw new IllegalArgumentException();
             if(check && !validMove(from, to)) throw new IllegalStateException();
+            if(promoPiece < KNIGHT || promoPiece > QUEEN) throw new IllegalArgumentException("Cannot promote to Pawn or King");
 
             boolean isPassant = false;
             int takenPiece = board.getPiece(to);
@@ -170,9 +173,8 @@ import java.util.Stack;
                 }
             }
             int promo = NULL;
-            if(piece==PAWN) {
-                int rank = board.getRank(to);
-                if(rank == 7 || rank == 0) promo = getPromoPiece();
+            if(isPromotion(from, to)) {
+                promo = promoPiece;
             }
             rookMoved.add(rookMoving);
             takenPieces.add(takenPiece);
@@ -218,8 +220,6 @@ import java.util.Stack;
                 }
             }
         }
-
-        private int getPromoPiece() { return QUEEN; }
 
         public long getLegalMoves(int sqr, boolean attacking) {
             int color = board.getColor(sqr);
@@ -431,6 +431,13 @@ import java.util.Stack;
             return board.isOccupied(kingSqr[color], moves);
         }
 
+        public boolean isPromotion(int from, int to) {
+            int piece = board.getPiece(from);
+            if(piece == PAWN) {
+                return board.getRank(to) == 0 || board.getRank(to) == 7;
+            }
+            return false;
+        }
         public boolean hasLegalMove(int color) {
             long pieces = board.occupancy[color];
             while (pieces != 0L) {

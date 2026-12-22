@@ -1,5 +1,6 @@
 package Chess;
 
+import static Chess.Constants.*;
 import java.util.Scanner;
 
 public class ChessTester {
@@ -45,9 +46,12 @@ public class ChessTester {
                 int to = Long.numberOfTrailingZeros(moves);
 
                try {
-                    game.move(from, to);
-                    nodes += perft(depth - 1, color ^ 1, game);
-                    game.undoMove(from, to);
+                   int last = game.isPromotion(from, to) ? KNIGHT : QUEEN;
+                   for (int promo = QUEEN; promo >= last; promo--) {
+                       game.move(from, to, promo);
+                       nodes += perft(depth - 1, color ^ 1, game);
+                       game.undoMove(from, to);
+                   }
                } catch (IllegalArgumentException | IllegalStateException _) {}
                //System.out.println(from + "->" + to + " ");
                moves &= moves - 1L;
