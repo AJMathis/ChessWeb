@@ -42,6 +42,9 @@ import java.util.Stack;
                     board.pieces[color][piece] = 0L;
                 }
             }
+            for(int color = WHITE; color <= ALL; color++){
+                board.occupancy[color] = 0L;
+            }
             kingSqr = new int[]{NULL, NULL};
             String[] ranks = fields[0].split("/");
             if (ranks.length != 8) throw new IllegalArgumentException("FEN board needs 8 ranks: " + fen);
@@ -360,7 +363,7 @@ import java.util.Stack;
                                 if (inCheck(color)) valid = false;
                             } else {
                                 if (board.isOccupied(sqr + i)) valid = false;
-                                else if (inCheck(sqr, sqr + i, color)) valid = false;
+                                else if (valid && inCheck(sqr, sqr + i, color)) valid = false;
                             }
                         }
                         if(valid) moves = board.setSqr(moves, sqr+2, color);
@@ -373,7 +376,7 @@ import java.util.Stack;
                                 if (inCheck(color)) valid = false;
                             } else {
                                 if (board.isOccupied(sqr + i)) valid = false;
-                                else if (inCheck(sqr, sqr + i, color)) valid = false;
+                                else if (valid && inCheck(sqr, sqr + i, color)) valid = false;
                             }
                         }
                         if(board.isOccupied(sqr-3)) valid = false;

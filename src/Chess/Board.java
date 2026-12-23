@@ -24,9 +24,9 @@ public class Board {
         this.pieces[BLACK][QUEEN] = 0x0800000000000000L;
         this.pieces[WHITE][KING] = 0x0000000000000010L;
         this.pieces[BLACK][KING] = 0x1000000000000000L;
-        updateOcc();
+        setOcc();
     }
-    private void updateOcc() {
+    private void setOcc() {
         occupancy[WHITE] = 0x0;
         occupancy[BLACK] = 0x0;
         occupancy[ALL] = 0x0;
@@ -87,12 +87,14 @@ public class Board {
     public void clearSqr(int sqr, int piece, int color) {
         if(piece == NULL) return;
         pieces[color][piece] &= ~(1L<<sqr);
-        updateOcc();
+        occupancy[color] &= ~(1L<<sqr);
+        occupancy[ALL] &= ~(1L<<sqr);
     }
     public void setSqr(int sqr, int piece, int color) {
         if(piece == NULL) return;
         pieces[color][piece] |= 1L<<sqr;
-        updateOcc();
+        occupancy[color] |= 1L<<sqr;
+        occupancy[ALL] |= 1L<<sqr;
     }
 
 

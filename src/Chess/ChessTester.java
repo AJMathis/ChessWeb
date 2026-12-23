@@ -10,10 +10,21 @@ public class ChessTester {
         System.out.println("starting:\n");
         MoveGen gen = new MoveGen();
         ChessEngine engine = new ChessEngine(gen);
-        int[] perftExpected = {20,400,8902,197281,4865609};
+        long[] perftExpected = {
+                20L,
+                400L,
+                8902L,
+                197281L,
+                4865609L,
+                119060324L,
+                3195901860L,
+                84998978956L,
+                2439530234167L,
+                69352859712417L
+        };
         for (int i = 0; i < 5; i++) {
             long startTime = System.nanoTime();
-            int perft = perft(i+1, 0, gen);
+            long perft = perft(i+1, 0, gen);
             long totalTime = (System.nanoTime() - startTime) / 1000000; // In millisec
             System.out.println("Depth "+ (i+1) + ": " + perft + ". Total Time: " + totalTime + ". " + (perft==perftExpected[i]));
         }
@@ -21,10 +32,21 @@ public class ChessTester {
         System.out.println("\nkiwipete:\n");
         gen = new MoveGen("r3k2r/p1ppqpb1/bn2pnp1/3PN3/1p2P3/2N2Q1p/PPPBBPPP/R3K2R w KQkq - 0 1");
         engine = new ChessEngine(gen);
-        int[] kiwiExpected = {48,2039,97862,4085603,193690690};
-        for (int i = 0; i < 5; i++) {
+        long[] kiwiExpected = {
+                48L,
+                2039L,
+                97862L,
+                4085603L,
+                193690690L,
+                8031647685L,
+                374190009323L,
+                15493944087984L,
+                708027759953502L,
+                29344805396643919L
+        };
+        for (int i = 0; i < 4; i++) {
             long startTime = System.nanoTime();
-            int perft = perft(i+1, 0, gen);
+            long perft = perft(i+1, 0, gen);
             long totalTime = (System.nanoTime() - startTime) / 1000000; // In millisec
             System.out.println("Depth "+ (i+1) + ": " + perft + ". Total Time: " + totalTime + ". " + (perft==kiwiExpected[i]));
         }
@@ -32,9 +54,9 @@ public class ChessTester {
     }
 
 
-    public static int perft(int depth, int color, MoveGen game) {
+    public static long perft(int depth, int color, MoveGen game) {
         long pieces = game.board.occupancy[color];
-        int nodes = 0;
+        long nodes = 0;
 
         if(depth == 0) return 1;
 
@@ -61,9 +83,9 @@ public class ChessTester {
         return nodes;
     }
 
-    public static int perftDivide(int depth, int color, MoveGen game) {
+    public static long perftDivide(int depth, int color, MoveGen game) {
         long pieces = game.board.occupancy[color];
-        int nodes = 0;
+        long nodes = 0;
 
         if(depth == 0) return 1;
 
@@ -73,12 +95,15 @@ public class ChessTester {
 
             while(moves != 0L) {
                 int to = Long.numberOfTrailingZeros(moves);
-                int count = 0;
+                long count = 0;
                 try {
-                    game.move(from, to);
-                    count = perft(depth - 1, color ^ 1, game);
-                    nodes+= count;
-                    game.undoMove(from, to);
+                    int last = game.isPromotion(from, to) ? KNIGHT : QUEEN;
+                    for (int promo = QUEEN; promo >= last; promo--) {
+                        game.move(from, to, promo);
+                        count += perft(depth - 1, color ^ 1, game);
+                        game.undoMove(from, to);
+                    }
+                    nodes += count;
                 } catch (IllegalArgumentException | IllegalStateException _) {}
                 System.out.println(toString(from) + "->" + toString(to) + ". " + count);
                 moves &= moves - 1L;

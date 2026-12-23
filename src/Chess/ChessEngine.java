@@ -7,7 +7,7 @@ public class ChessEngine {
 
     public ChessEngine(MoveGen game) {
         this.game = game;
-        this.depth = 4;
+        this.depth = 5;
     }
 
     public void move() {
