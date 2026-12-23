@@ -62,7 +62,7 @@ public class ChessTester {
 
         while(pieces != 0L) {
             int from = Long.numberOfTrailingZeros(pieces);
-            long moves = game.getMoves(from, false);
+            long moves = game.getMoves(from);
 
             while(moves != 0L) {
                 int to = Long.numberOfTrailingZeros(moves);
@@ -91,7 +91,7 @@ public class ChessTester {
 
         while(pieces != 0L) {
             int from = Long.numberOfTrailingZeros(pieces);
-            long moves = game.getMoves(from, false);
+            long moves = game.getMoves(from);
 
             while(moves != 0L) {
                 int to = Long.numberOfTrailingZeros(moves);

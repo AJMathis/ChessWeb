@@ -18,4 +18,13 @@ public class Constants {
     public final static int ROOK = 3;
     public final static int QUEEN = 4;
     public final static int KING = 5;
+
+    public final static int NORTH = 0;
+    public final static int NEAST = 1;
+    public final static int EAST = 2;
+    public final static int SEAST = 3;
+    public final static int SOUTH = 4;
+    public final static int SWEST = 5;
+    public final static int WEST = 6;
+    public final static int NWEST = 7;
 }

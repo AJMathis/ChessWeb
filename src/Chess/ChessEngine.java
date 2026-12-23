@@ -19,7 +19,7 @@ public class ChessEngine {
         long pieces = game.board.occupancy[color];
         while(pieces != 0L) {
             int from = Long.numberOfTrailingZeros(pieces);
-            long moves = game.getLegalMoves(from, false);
+            long moves = game.getLegalMoves(from);
 
             while(moves != 0L) {
                 int to = Long.numberOfTrailingZeros(moves);
@@ -52,7 +52,7 @@ public class ChessEngine {
 
         while(pieces != 0L) {
             int from = Long.numberOfTrailingZeros(pieces);
-            long moves = game.getLegalMoves(from, false);
+            long moves = game.getLegalMoves(from);
 
             while(moves != 0L) {
                 int to = Long.numberOfTrailingZeros(moves);

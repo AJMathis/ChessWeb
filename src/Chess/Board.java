@@ -79,7 +79,7 @@ public class Board {
     }
 
     //BitBoard Methods
-    public long setSqr(long board, int sqr, int color) {
+    public long setSqr(long board, int sqr) {
         return board | 1L<<sqr;
     }
 

@@ -93,7 +93,7 @@ public class EvalUtils {
         int moves = 0;
         while (pieces != 0) {
             int sqr = Long.numberOfTrailingZeros(pieces);
-            moves+=Long.bitCount(game.getMoves(sqr, false));
+            moves+=Long.bitCount(game.getMoves(sqr));
             pieces &= (pieces - 1L);
         }
         double multi = switch(piece) {

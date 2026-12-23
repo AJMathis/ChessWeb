@@ -1,5 +1,6 @@
 package Chess;
 import static Chess.Constants.*;
+
 import java.util.Stack;
 
     public class MoveGen {
@@ -13,6 +14,12 @@ import java.util.Stack;
         Stack<Integer> kingMoved;
         Stack<Integer> rookMoved;
         Stack<Integer> plies;
+
+        static final long[][] pawnMoves = new long[2][64];
+        static final long[][]pawnAttacks = new long[2][64];
+        static final long[] knightMoves = new long[64];
+        static final long[][] rayMoves = new long[8][64];
+        static final long[] kingMoves = new long[64];
 
         public MoveGen(){
             board = new Board();
@@ -30,8 +37,11 @@ import java.util.Stack;
             rookMoved.add(0);
             plies = new Stack<>();
             plies.add(0);
+
+            buildMoves();
         }
         public MoveGen(String fen) {
+
             String[] fields = fen.trim().split("\\s+");
             if (fields.length < 4) throw new IllegalArgumentException("FEN needs at least 4 fields: " + fen);
 
@@ -126,6 +136,7 @@ import java.util.Stack;
             takenPieces.add(NULL);
             promotion = new Stack<>();
             promotion.add(NULL);
+            buildMoves();
         }
         public void move(int from, int to) {move(from, to, QUEEN,true);}
         public void move(int from, int to, boolean check) {move(from, to, QUEEN, check);}
@@ -155,10 +166,7 @@ import java.util.Stack;
                     }
                 }
             }
-            boolean isCastling = false;
-            if(piece==KING && (to==from+2 || to==from-2)) {
-                isCastling = true;
-            }
+            boolean isCastling = (piece == KING) && (to == from + 2 || to == from - 2);
             int passant = getEnPassant(from, to);
             enPassant.add(passant);
             playerTurn ^= 1;
@@ -223,22 +231,26 @@ import java.util.Stack;
                 }
             }
         }
-
-        public long getLegalMoves(int sqr, boolean attacking) {
+        public long getLegalMoves(int sqr) {
             int color = board.getColor(sqr);
-            long moves = getMoves(sqr, attacking);
+            long moves = getMoves(sqr);
             long legalMoves = 0L;
-            while(moves != 0L) {
+            while (moves != 0L) {
                 int i = Long.numberOfTrailingZeros(moves);
                 move(sqr, i, false);
-                if(!inCheck(color)) legalMoves |= 1L<<i;
+                if (!inCheck(color)) legalMoves |= 1L << i;
                 undoMove(sqr, i);
                 moves &= (moves - 1L);
             }
             return legalMoves;
         }
-
-        public long getMoves(int sqr, boolean attacking) {
+        public void buildMoves() {
+            buildPawnMoves();
+            buildKnightMoves();
+            buildRayMoves();
+            buildKingMoves();
+        }
+        public long getMoves(int sqr) {
             int piece = board.getPiece(sqr);
             return switch(piece) {
                 case PAWN -> getPawnMoves(sqr);
@@ -246,114 +258,233 @@ import java.util.Stack;
                 case BISHOP -> getBishopMoves(sqr);
                 case ROOK -> getRookMoves(sqr);
                 case QUEEN -> getQueenMoves(sqr);
-                case KING -> getKingMoves(sqr, attacking);
+                case KING -> getKingMoves(sqr);
                 default -> 0L;
             };
         }
+        public void buildPawnMoves() {
+            for(int sqr = 0; sqr < 64; sqr++) {
+                for(int color = WHITE; color <= BLACK; color++) {
+                    int startRank = color == WHITE ? 1 : 6;
+                    int multi = color==WHITE?1:-1;
+                    long moves = 0L;
+                    long attacks = 0L;
+
+                    if(board.onBoard(sqr+(8*multi))) {
+                        moves = board.setSqr(moves, sqr+(8* multi));
+                        if(board.getRank(sqr) == startRank && board.onBoard(sqr+(16*multi))) {
+                            moves = board.setSqr(moves, sqr + (16 * multi));
+                        }
+                    }
+                    if(sqr%8>0){
+                        if(color == WHITE && board.onBoard(sqr+7)) {
+                            moves = board.setSqr(moves, sqr+7);
+                            attacks = board.setSqr(attacks, sqr+7);
+                        }
+                        else if(color == BLACK && board.onBoard(sqr-9)) {
+                            moves = board.setSqr(moves, sqr-9);
+                            attacks = board.setSqr(attacks, sqr-9);
+                        }
+                    }
+                    if(sqr%8<7) {
+                        if(color == WHITE && board.onBoard(sqr+9)) {
+                            moves = board.setSqr(moves, sqr+9);
+                            attacks = board.setSqr(attacks, sqr+9);
+                        }
+                        else if(color==BLACK && board.onBoard(sqr-7)) {
+                            moves = board.setSqr(moves, sqr-7);
+                            attacks = board.setSqr(attacks, sqr-7);
+                        }
+                    }
+                    pawnMoves[color][sqr] = moves;
+                    pawnAttacks[color][sqr] = attacks;
+                }
+            }
+        }
         public long getPawnMoves(int sqr) {
             int color = board.getColor(sqr);
-            int multi = color==WHITE?1:-1;
-            int startRank = color == WHITE ? 1 : 6;
-            long moves = 0L;
+            long validMoves = 0L;
+            long moves = pawnMoves[color][sqr];
 
-            if(!board.isOccupied(sqr+(8* multi)) && board.onBoard(sqr+(8*multi))) {
-                moves = board.setSqr(moves, sqr+(8* multi), color);
-                if(board.getRank(sqr) == startRank && !board.isOccupied(sqr+(16* multi)) && board.onBoard(sqr+(16*multi))) {
-                    moves = board.setSqr(moves, sqr + (16 * multi), color);
+            while (moves != 0L) {
+                int to = Long.numberOfTrailingZeros(moves);
+
+                if(board.getFile(to) == board.getFile(sqr)) {
+                    if(!board.isOccupied(to)) {
+                        if((to-sqr) == 16){
+                            if(!board.isOccupied(to-8)) validMoves = board.setSqr(validMoves, to);
+                        } else if((to-sqr) == -16) {
+                            if(!board.isOccupied(to+8)) validMoves = board.setSqr(validMoves, to);
+                        } else validMoves = board.setSqr(validMoves, to);
+                    }
+                } else {
+                    if(board.isOccupied(to, color^1) || enPassant.peek() == to) validMoves = board.setSqr(validMoves, to);
                 }
+                moves &= moves - 1L;
             }
-            if(sqr%8>0){
-                if(color == WHITE && (board.isOccupied(sqr+7, color^1) || sqr+7 == enPassant.peek()) && board.onBoard(sqr+7)) {
-                    moves = board.setSqr(moves, sqr+7, color);
+            return validMoves;
+        }
+        public void buildKnightMoves() {
+            for(int sqr = 0; sqr < 64; sqr++) {
+                long moves = 0L;
+                if(sqr % 8 < 7) {
+                    if(board.onBoard(sqr+17)) moves = board.setSqr(moves, sqr+17);
+                    if(board.onBoard(sqr-15)) moves = board.setSqr(moves, sqr-15);
+                    if(sqr%8<6) {
+                        if(board.onBoard(sqr+10)) moves = board.setSqr(moves, sqr+10);
+                        if(board.onBoard(sqr-6)) moves = board.setSqr(moves, sqr-6);
+                    }
                 }
-                else if(color == BLACK && (board.isOccupied(sqr-9, color^1) || sqr-9 == enPassant.peek()) && board.onBoard(sqr-9)) {
-                    moves = board.setSqr(moves, sqr-9, color);
+                if(sqr % 8 > 0) {
+                    if(board.onBoard(sqr-17)) moves = board.setSqr(moves, sqr-17);
+                    if(board.onBoard(sqr+15)) moves = board.setSqr(moves, sqr+15);
+                    if(sqr%8 > 1) {
+                        if(board.onBoard(sqr-10)) moves = board.setSqr(moves, sqr-10);
+                        if(board.onBoard(sqr+6)) moves = board.setSqr(moves, sqr+6);
+                    }
                 }
+                knightMoves[sqr] = moves;
             }
-            if(sqr%8<7) {
-                if(color == WHITE && (board.isOccupied(sqr+9, color^1) || sqr+9 == enPassant.peek()) && board.onBoard(sqr+9)) {
-                    moves = board.setSqr(moves, sqr+9, color);
-                }
-                else if(color==BLACK && (board.isOccupied(sqr-7, color^1) || sqr-7 == enPassant.peek()) && board.onBoard(sqr-7)) {
-                    moves = board.setSqr(moves, sqr-7, color);
-                }
-            }
-            return moves;
         }
         public long getKnightMoves(int sqr) {
             int color = board.getColor(sqr);
-            long moves = 0L;
+            long validMoves = 0L;
+            long moves = knightMoves[sqr];
 
-            if(sqr % 8 < 7) {
-                if(board.onBoard(sqr+17) && !board.isOccupied(sqr+17, color)) moves = board.setSqr(moves, sqr+17, color);
-                if(board.onBoard(sqr-15) && !board.isOccupied(sqr-15, color)) moves = board.setSqr(moves, sqr-15, color);
-                if(sqr%8<6) {
-                    if(board.onBoard(sqr+10) && !board.isOccupied(sqr+10, color)) moves = board.setSqr(moves, sqr+10, color);
-                    if(board.onBoard(sqr-6) && !board.isOccupied(sqr-6, color)) moves = board.setSqr(moves, sqr-6, color);
+            while (moves != 0L) {
+                int to = Long.numberOfTrailingZeros(moves);
+                if(!board.isOccupied(to, color)) {
+                    validMoves = board.setSqr(validMoves, to);
                 }
-            }
-            if(sqr % 8 > 0) {
-                if(board.onBoard(sqr-17) && !board.isOccupied(sqr-17, color)) moves = board.setSqr(moves, sqr-17, color);
-                if(board.onBoard(sqr+15) && !board.isOccupied(sqr+15, color)) moves = board.setSqr(moves, sqr+15, color);
-                if(sqr%8 > 1) {
-                    if(board.onBoard(sqr-10) && !board.isOccupied(sqr-10, color)) moves = board.setSqr(moves, sqr-10, color);
-                    if(board.onBoard(sqr+6) && !board.isOccupied(sqr+6, color)) moves = board.setSqr(moves, sqr+6, color);
-                }
+                moves &= moves - 1L;
             }
 
-            return moves;
+            return validMoves;
+        }
+        public void buildRayMoves() {
+            for(int sqr = 0; sqr < 64; sqr++) {
+                rayMoves[NORTH][sqr] = slidingMove(sqr, 0, 1);
+                rayMoves[EAST][sqr] = slidingMove(sqr, 1, 0);
+                rayMoves[SOUTH][sqr] = slidingMove(sqr, 0, -1);
+                rayMoves[WEST][sqr] = slidingMove(sqr, -1, 0);
+                rayMoves[NEAST][sqr] = slidingMove(sqr, 1, 1);
+                rayMoves[SEAST][sqr] = slidingMove(sqr, 1, -1);
+                rayMoves[NWEST][sqr] = slidingMove(sqr, -1, 1);
+                rayMoves[SWEST][sqr] = slidingMove(sqr, -1, -1);
+            }
         }
         public long getBishopMoves(int sqr) {
             int color = board.getColor(sqr);
-            long moves = 0L;
-            moves |= slidingMove(sqr, color, 1,1);
-            moves |= slidingMove(sqr, color, -1,1);
-            moves |= slidingMove(sqr, color, 1,-1);
-            moves |= slidingMove(sqr, color, -1,-1);
+            long NERay = rayMoves[NEAST][sqr];
+            long SERay = rayMoves[SEAST][sqr];
+            long NWRay = rayMoves[NWEST][sqr];
+            long SWRay = rayMoves[SWEST][sqr];
+            long validMoves = 0L;
 
-            return moves;
+            //NEAST
+            long blockers = NERay & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = Long.numberOfTrailingZeros(blockers);
+                NERay &= ~rayMoves[NEAST][blocker];
+            }
+            validMoves |= NERay;
+
+            //NWEST
+            blockers = NWRay & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = Long.numberOfTrailingZeros(blockers);
+                NWRay &= ~rayMoves[NWEST][blocker];
+            }
+            validMoves |= NWRay;
+
+            //SEAST
+            blockers = SERay & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = 63 - Long.numberOfLeadingZeros(blockers);
+                SERay &= ~rayMoves[SEAST][blocker];
+            }
+            validMoves |= SERay;
+
+            //SWEST
+            blockers = SWRay & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = 63 - Long.numberOfLeadingZeros(blockers);
+                SWRay &= ~rayMoves[SWEST][blocker];
+            }
+            validMoves |= SWRay;
+
+            return validMoves & ~board.occupancy[color];
         }
         public long getRookMoves(int sqr) {
             int color = board.getColor(sqr);
-            long moves = 0L;
-            moves |= slidingMove(sqr, color, 1,0);
-            moves |= slidingMove(sqr, color, -1,0);
-            moves |= slidingMove(sqr, color, 0,1);
-            moves |= slidingMove(sqr, color, 0,-1);
+            long NRAY = rayMoves[NORTH][sqr];
+            long SRAY = rayMoves[SOUTH][sqr];
+            long ERAY = rayMoves[EAST][sqr];
+            long WRAY = rayMoves[WEST][sqr];
+            long validMoves = 0L;
 
-            return moves;
+            //NORTH
+            long blockers = NRAY & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = Long.numberOfTrailingZeros(blockers);
+                NRAY &= ~rayMoves[NORTH][blocker];
+            }
+            validMoves |= NRAY;
+
+            //EAST
+            blockers = ERAY & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = Long.numberOfTrailingZeros(blockers);
+                ERAY &= ~rayMoves[EAST][blocker];
+            }
+            validMoves |= ERAY;
+
+            //SOUTH
+            blockers = SRAY & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = 63 - Long.numberOfLeadingZeros(blockers);
+                SRAY &= ~rayMoves[SOUTH][blocker];
+            }
+            validMoves |= SRAY;
+
+            //WEST
+            blockers = WRAY & board.occupancy[ALL];
+            if(blockers != 0) {
+                int blocker = 63 - Long.numberOfLeadingZeros(blockers);
+                WRAY &= ~rayMoves[WEST][blocker];
+            }
+            validMoves |= WRAY;
+
+            return validMoves & ~board.occupancy[color];
         }
         public long getQueenMoves(int sqr) {
-            int color = board.getColor(sqr);
-            long moves = 0L;
-            moves |= slidingMove(sqr, color, 1,0);
-            moves |= slidingMove(sqr, color, -1,0);
-            moves |= slidingMove(sqr, color, 0,1);
-            moves |= slidingMove(sqr, color, 0,-1);
-            moves |= slidingMove(sqr, color, 1,1);
-            moves |= slidingMove(sqr, color, -1,1);
-            moves |= slidingMove(sqr, color, 1,-1);
-            moves |= slidingMove(sqr, color, -1,-1);
-
-            return moves;
+            return getBishopMoves(sqr) | getRookMoves(sqr);
         }
-        public long getKingMoves(int sqr, boolean attacking) {
+        public void buildKingMoves() {
+            for(int sqr = 0; sqr < 64; sqr++) {
+                long moves = 0L;
+                if(board.onBoard(sqr+8)) moves = board.setSqr(moves, sqr+8);
+                if(board.onBoard(sqr-8)) moves = board.setSqr(moves, sqr-8);
+                if(sqr %  8 < 7) {
+                    if(board.onBoard(sqr+9)) moves = board.setSqr(moves, sqr+9);
+                    if(board.onBoard(sqr+1)) moves = board.setSqr(moves, sqr+1);
+                    if(board.onBoard(sqr-7)) moves = board.setSqr(moves, sqr-7);
+                }
+                if(sqr %  8 > 0) {
+                    if(board.onBoard(sqr-9)) moves = board.setSqr(moves, sqr-9);
+                    if(board.onBoard(sqr-1)) moves = board.setSqr(moves, sqr-1);
+                    if(board.onBoard(sqr+7)) moves = board.setSqr(moves, sqr+7);
+                }
+                kingMoves[sqr] = moves;
+            }
+        }
+        public long getKingMoves(int sqr) {
             int color = board.getColor(sqr);
-            long moves = 0L;
+            long moves = kingMoves[sqr];
 
-            if(!board.isOccupied(sqr+8, color) && board.onBoard(sqr+8)) moves = board.setSqr(moves, sqr+8, color);
-            if(!board.isOccupied(sqr-8, color) && board.onBoard(sqr-8)) moves = board.setSqr(moves, sqr-8, color);
-            if(sqr %  8 < 7) {
-                if(!board.isOccupied(sqr+9, color) && board.onBoard(sqr+9)) moves = board.setSqr(moves, sqr+9, color);
-                if(!board.isOccupied(sqr+1, color) && board.onBoard(sqr+1)) moves = board.setSqr(moves, sqr+1, color);
-                if(!board.isOccupied(sqr-7, color) && board.onBoard(sqr-7)) moves = board.setSqr(moves, sqr-7, color);
-            }
-            if(sqr %  8 > 0) {
-                if(!board.isOccupied(sqr-9, color) && board.onBoard(sqr-9)) moves = board.setSqr(moves, sqr-9, color);
-                if(!board.isOccupied(sqr-1, color) && board.onBoard(sqr-1)) moves = board.setSqr(moves, sqr-1, color);
-                if(!board.isOccupied(sqr+7, color) && board.onBoard(sqr+7)) moves = board.setSqr(moves, sqr+7, color);
-            }
-            if(!attacking && (kingMoved.peek() & (1<<color)) == 0) {
+            long validMoves = kingMoves[sqr] & ~board.occupancy[color];
+
+            if((kingMoved.peek() & (1<<color)) == 0) {
                 int rookState = rookMoved.peek();
                 if ((rookState & 3<<(color * 2)) != 3<<(color * 2)) {
                     if ((rookState & 2 << (color * 2)) == 0) {
@@ -366,7 +497,7 @@ import java.util.Stack;
                                 else if (valid && inCheck(sqr, sqr + i, color)) valid = false;
                             }
                         }
-                        if(valid) moves = board.setSqr(moves, sqr+2, color);
+                        if(valid) validMoves = board.setSqr(validMoves, sqr+2);
                     }
                     if ((rookState & 1 << (color * 2)) == 0) {
                         boolean valid = true;
@@ -380,25 +511,13 @@ import java.util.Stack;
                             }
                         }
                         if(board.isOccupied(sqr-3)) valid = false;
-                        if(valid) moves = board.setSqr(moves, sqr-2, color);
+                        if(valid) validMoves = board.setSqr(validMoves, sqr-2);
                     }
                 }
             }
-            return moves;
+            return validMoves;
         }
-        private long getAllMoves(int color, boolean attacking) {
-            long moves = 0L;
-
-            for(int i = 0; i < 64; i++) {
-                if(board.isOccupied(i, color)) {
-                    int piece = board.getPiece(i);
-                    moves |= getMoves(i, attacking);
-                }
-            }
-            return moves;
-        }
-
-        private long slidingMove(int sqr,  int color, int x, int y) {
+        private long slidingMove(int sqr, int x, int y) {
             int displace = (y*8)+x;
             int currSqr = sqr+displace;
             long moves = 0L;
@@ -406,8 +525,7 @@ import java.util.Stack;
             while(true) {
                 if((x>0 && currSqr % 8 == 0) || (x < 0 && currSqr % 8 == 7)) break;
                 if(currSqr < 0 || currSqr > 63) break;
-                if(board.onBoard(currSqr) && !board.isOccupied(currSqr, color)) moves = board.setSqr(moves, currSqr, color);
-                if(board.isOccupied(currSqr)) break;
+                if(board.onBoard(currSqr)) moves = board.setSqr(moves, currSqr);
                 currSqr+=displace;
             }
             return moves;
@@ -417,23 +535,26 @@ import java.util.Stack;
             int color = board.getColor(from);
             if(piece == NULL) return false;
 
-            long moves = getMoves(from, false);
+            long moves = getMoves(from);
             return board.isOccupied(to, moves) && !inCheck(from, to, color);
         }
         public boolean inCheck (int from, int to, int color) {
 
             move(from, to, false);
-
-            long moves = getAllMoves(color^1, true);
-            boolean valid = board.isOccupied(kingSqr[color], moves);
+            boolean check = inCheck(color);
             undoMove(from, to);
-            return valid;
+            return check;
         }
         public boolean inCheck(int color) {
-            long moves = getAllMoves(color^1, true);
-            return board.isOccupied(kingSqr[color], moves);
-        }
+            int k = kingSqr[color];
+            long[] enemy = board.pieces[color^1];
 
+            if((knightMoves[k] & enemy[KNIGHT]) != 0) return true;
+            if((getBishopMoves(k) & (enemy[BISHOP] | enemy[QUEEN])) != 0) return true;
+            if((getRookMoves(k) & (enemy[ROOK] | enemy[QUEEN])) != 0) return true;
+            if((pawnAttacks[color][k] & enemy[PAWN]) != 0) return true;
+            return (kingMoves[k] & enemy[KING]) != 0;
+        }
         public boolean isPromotion(int from, int to) {
             int piece = board.getPiece(from);
             if(piece == PAWN) {
@@ -445,12 +566,11 @@ import java.util.Stack;
             long pieces = board.occupancy[color];
             while (pieces != 0L) {
                 int from = Long.numberOfTrailingZeros(pieces);
-                if (getLegalMoves(from, false) != 0L) return true;
+                if (getLegalMoves(from) != 0L) return true;
                 pieces &= pieces - 1L;
             }
             return false;
         }
-
         public int gameStatus(int color) {
             if (hasLegalMove(color)) {
                 if(plies.peek() >= 100 || isInsufficientMaterial()) return DRAW;
@@ -458,7 +578,6 @@ import java.util.Stack;
             }
             return inCheck(color) ? CHECKMATE : DRAW;
         }
-
         public boolean isInsufficientMaterial() {
             int[][] numPieces = new int[2][6];
             int[] totalPieces = new int[2];
@@ -491,7 +610,6 @@ import java.util.Stack;
             }
             return false;
         }
-
         public double getPieceTotal(int piece, int color) {
             long pieces = board.pieces[color][piece];
             int numOf = 0;
@@ -509,7 +627,6 @@ import java.util.Stack;
             };
             return numOf * multi;
         }
-
         private int getEnPassant(int from, int to) {
             int piece = board.getPiece(from);
             if(piece == PAWN) {
@@ -520,9 +637,7 @@ import java.util.Stack;
             }
             return NULL;
         }
-
         public String toString() {
             return board.toString();
         }
-
     }
